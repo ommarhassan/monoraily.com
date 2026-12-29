@@ -2,7 +2,6 @@ import QRCode from 'qrcode';
 import { fareZones, subscriptions, type PlanId, type TicketKind } from '../data/fares';
 import type { DbSubscription, DbTicket } from './db';
 import { num } from './format';
-import type { Route } from './routing';
 import { readStorage } from './storage';
 import { supabase } from './supabase';
 
@@ -117,29 +116,21 @@ export const zoneLabel = (zone: number) => (fareZones[zone]?.label ?? '').split(
 export const verdictDetail = (v: Extract<Verdict, { ok: true }>) =>
   v.type === 'subscription'
     ? `${v.name} · اشتراك ${planLabel(v.plan)} · ${zoneLabel(v.zone)} · باقي ${num(v.tripsLeft)} من ${num(v.tripsTotal)} رحلة`
-    : `${v.name} · ${v.from} ← ${v.to} · دخلة ${v.entriesUsed} من ${v.passengers}`;
+    : `${v.name} · ${v.from} ← ${v.to} · دخلة ${v.entriesUsed} من ${v.passengers}${v.kind === 'half' ? ' · نصف تذكرة: اطلب البطاقة' : ''}`;
 
-/**
- * Removed: tickets are now created by the server after a successful payment (create-payment + webhook).
- * Kept only so old imports still compile; delete it once nothing imports it.
- */
-export async function issueTicket(
-  _route: Route,
-  _name: string,
-  _pay: string,
-  _kind: TicketKind = 'full',
-): Promise<Ticket> {
-  throw new Error('Tickets are issued by the server after payment.');
-}
+const tokenCache = new Map<string, string>();
 
 /** Asks the server for a signed QR token. The signing secret never reaches the browser. */
 async function fetchToken(ticketId: string): Promise<string> {
   if (!supabase) return '';
+  const cached = tokenCache.get(ticketId);
+  if (cached) return cached;
   const { data, error } = await supabase.functions.invoke('swift-service', { body: { ticket_id: ticketId } });
   if (error || typeof data?.token !== 'string') {
     console.error('ticket-token failed', error);
     return '';
   }
+  tokenCache.set(ticketId, data.token);
   return data.token;
 }
 
@@ -216,11 +207,11 @@ export const qrImage = (token: string) =>
  * The gate (staff only): the server checks the signature and expiry, then takes one entry
  * (ticket) or one trip (subscription) atomically.
  */
-export async function scanAtGate(token: string): Promise<Verdict> {
+export async function scanAtGate(token: string, mode: 'check' | 'consume' = 'consume'): Promise<Verdict> {
   const clean = token.trim();
   if (!supabase) return { ok: false, reason: 'error', message: 'السيرفر مش متصل' };
 
-  const { data, error } = await supabase.functions.invoke('verify-ticket', { body: { token: clean, mode: 'consume' } });
+  const { data, error } = await supabase.functions.invoke('verify-ticket', { body: { token: clean, mode } });
   if (error) {
     const status = (error as { context?: Response }).context?.status;
     const message =
