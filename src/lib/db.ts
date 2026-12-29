@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import type { Ticket } from './ticketing';
 
 export type DbTicket = {
   id: string;
@@ -43,31 +42,6 @@ export type DbProfile = {
   verified_category: 'senior' | 'disabled' | null;
   verified_until: string | null;
 };
-
-export type SaveResult = { ok: boolean; error?: string };
-
-export async function saveTicket(ticket: Ticket, userId: string): Promise<SaveResult> {
-  if (!supabase) {
-    console.error('saveTicket: Supabase client is null (المفاتيح مش داخلة ف الـ build)');
-    return { ok: false, error: 'Supabase not configured' };
-  }
-  const { error } = await supabase.from('tickets').insert({
-    id: ticket.id,
-    user_id: userId,
-    rider_name: ticket.name,
-    from_station: ticket.from,
-    to_station: ticket.to,
-    fare: ticket.fare,
-    stops: ticket.stops,
-    pay: ticket.pay,
-    exp: new Date(ticket.exp).toISOString(),
-  });
-  if (error) {
-    console.error('saveTicket failed:', error.message, error);
-    return { ok: false, error: error.message };
-  }
-  return { ok: true };
-}
 
 /** The signed-in user's own tickets only (admins can read everyone's, so we filter explicitly). */
 export async function myTickets(): Promise<DbTicket[]> {
