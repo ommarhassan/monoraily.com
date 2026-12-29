@@ -1,3 +1,4 @@
+-- ملاحظة: ده الإعداد الأساسي بس (profiles و tickets). جداول الاشتراكات والدفع والتوثيق والشكاوى والتحليلات لسه مش موجودة هنا.
 -- شغّل الملف ده كله مرة واحدة في Supabase: SQL Editor -> New query -> Run
 
 create table public.profiles (
@@ -48,7 +49,12 @@ alter table public.tickets enable row level security;
 create policy "profiles: read own or admin" on public.profiles for select using (id = auth.uid() or public.is_admin());
 create policy "profiles: update own" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 create policy "tickets: read own or admin" on public.tickets for select using (user_id = auth.uid() or public.is_admin());
-create policy "tickets: insert own" on public.tickets for insert with check (user_id = auth.uid());
+-- مفيش policy للإضافة: التذاكر بيعملها السيرفر بس (paymob-webhook) بعد الدفع
+revoke insert, update, delete on public.tickets from anon, authenticated;
+
+-- المستخدم يعدّل اسمه بس
+revoke update on public.profiles from anon, authenticated;
+grant update (full_name) on public.profiles to authenticated;
 
 -- لعمل أول أدمن (بعد ما تسجّل بإيميلك): غيّر الإيميل وشغّل السطر ده
 -- update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'your@email.com');
