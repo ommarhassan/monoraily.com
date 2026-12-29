@@ -189,9 +189,10 @@ export default function GatePage() {
         : `${v.name} · ${planName(v.plan)} subscription · ${zoneName(v.zone)} · ${num(v.tripsLeft, locale)} of ${num(v.tripsTotal, locale)} trips left`;
     }
     const route = `${stationName(v.from)} ← ${stationName(v.to)}`;
+    const half = v.kind !== 'half' ? '' : isAr ? ' · نصف تذكرة: اطلب البطاقة' : ' · Half fare: check ID';
     return isAr
-      ? `${v.name} · ${route} · دخلة ${num(v.entriesUsed, locale)} من ${num(v.passengers, locale)}`
-      : `${v.name} · ${route} · entry ${num(v.entriesUsed, locale)} of ${num(v.passengers, locale)}`;
+      ? `${v.name} · ${route} · دخلة ${num(v.entriesUsed, locale)} من ${num(v.passengers, locale)}${half}`
+      : `${v.name} · ${route} · entry ${num(v.entriesUsed, locale)} of ${num(v.passengers, locale)}${half}`;
   };
 
   const rejectionText = (v: Extract<Verdict, { ok: false }>) => {
