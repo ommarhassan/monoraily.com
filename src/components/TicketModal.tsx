@@ -41,12 +41,14 @@ const errorMessagesAr: Record<string, string> = {
   half_requires_verification: 'نصف التذكرة محتاج توثيق ساري لحسابك لحد يوم السفر.',
   half_single_passenger: 'نصف التذكرة لراكب واحد بس.',
   invalid_date: 'التاريخ لازم يكون من النهارده لحد ١٥ يوم قدام.',
+  too_many: 'محاولات دفع كتير. استنى ساعة وجرّب تاني.',
 };
 
 const errorMessagesEn: Record<string, string> = {
   half_requires_verification: 'Half fare requires account verification that is still valid on the travel day.',
   half_single_passenger: 'Half fare is for one passenger only.',
   invalid_date: 'The date must be between today and 15 days ahead.',
+  too_many: 'Too many payment attempts. Try again in an hour.',
 };
 
 export default function TicketModal({ route, onClose, onVerify }: Props) {
