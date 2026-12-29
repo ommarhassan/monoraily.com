@@ -122,19 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: { data: { full_name: name }, emailRedirectTo: back() },
       });
-      if (error) {
-        if (/network|fetch/i.test(error.message)) {
-          setDemoSession(email, name);
-          return { error: null, needsVerify: false };
-        }
-        return { error: arabic(error.message), needsVerify: false };
-      }
+      if (error) return { error: arabic(error.message), needsVerify: false };
       if (data.user && data.user.identities?.length === 0)
         return { error: arabic('already registered'), needsVerify: false };
       return { error: null, needsVerify: !data.session };
     } catch {
-      setDemoSession(email, name);
-      return { error: null, needsVerify: false };
+      return { error: arabic('network'), needsVerify: false };
     }
   };
 
@@ -145,17 +138,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const { error } = await supabase!.auth.signInWithPassword({ email, password });
-      if (error) {
-        if (/network|fetch/i.test(error.message)) {
-          setDemoSession(email);
-          return null;
-        }
-        return arabic(error.message);
-      }
-      return null;
+      return error ? arabic(error.message) : null;
     } catch {
-      setDemoSession(email);
-      return null;
+      return arabic('network');
     }
   };
 
